@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111827" />
+  <title>Fast PM — Control de Pagos Móviles</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='8' width='36' height='48' rx='4' fill='none' stroke='%23111827' stroke-width='4'/%3E%3Cline x1='22' y1='22' x2='42' y2='22' stroke='%23111827' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='22' y1='32' x2='34' y2='32' stroke='%23111827' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M36 44l5 5 10-12' fill='none' stroke='%23059669' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --text: #111827;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --accent: #059669;
+      --accent-dark: #047857;
+      --accent-soft: #ECFDF5;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --warn: #D97706;
+      --warn-soft: #FFFBEB;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: var(--text);
+      color: #fff;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .logo-slot {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .logo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #CBD5E1;
+      display: block;
+      margin-top: -2px;
+    }
+
+    .mode-btn {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mode-btn.admin-active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shift-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .shift-info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .pill {
+      background: #F1F5F9;
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .pill.green { background: var(--accent-soft); color: var(--accent-dark); }
+    .pill.red { background: var(--danger-soft); color: var(--danger); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      font-size: 16px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--text);
+      box-shadow: 0 0 0 3px rgba(17,24,39,0.08);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.05s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-dark { background: var(--text); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid #CBD5E1;
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #FECACA;
+    }
+    .btn-sm {
+      width: auto;
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .upload-box {
+      border: 1.5px dashed #94A3B8;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      background: #F8FAFC;
+      cursor: pointer;
+      position: relative;
+    }
+    .upload-box input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .upload-preview {
+      margin-top: 10px;
+      max-height: 160px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: none;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.error { background: var(--danger-soft); color: var(--danger); border: 1px solid #FECACA; }
+    .alert.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid #FDE68A; }
+    .alert.success { background: var(--accent-soft); color: var(--accent-dark); border: 1px solid #A7F3D0; }
+
+    .currency-toggle {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .currency-toggle button {
+      flex: 1;
+      padding: 7px;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .currency-toggle button.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .records-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .record-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      background: #fff;
+    }
+    .thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      cursor: pointer;
+      background: #F1F5F9;
+    }
+    .record-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .record-amount { font-size: 16px; font-weight: 800; }
+    .record-ref { font-size: 13px; color: #334155; font-weight: 600; }
+    .record-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .record-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .stat-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 16px; font-weight: 800; margin-top: 2px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal img.full-img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .hidden { display: none !important; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 20px 10px;
+    }
+    .cashier-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo-slot" id="headerLogoSlot">
+        <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="14" y="8" width="36" height="48" rx="4" fill="none" stroke="#111827" stroke-width="4.5"/>
+          <line x1="22" y1="22" x2="42" y2="22" stroke="#111827" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="22" y1="32" x2="34" y2="32" stroke="#111827" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M36 44l5 5 10-12" fill="none" stroke="#059669" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Fast PM</div>
+        <span class="brand-sub" id="headerModeLabel">Modo Cajera</span>
+      </div>
+    </div>
+    <button class="mode-btn" id="toggleModeBtn">Administración</button>
+  </header>
+
+  <main class="container">
+    <!-- BARRA DE SESIÓN DE TURNO (MODO CAJERA) -->
+    <section class="card" id="shiftBarCard">
+      <div class="shift-bar">
+        <div class="shift-info">
+          <span class="pill" id="shiftCashierPill">Cajera: —</span>
+          <span class="pill" id="shiftBoxPill">Caja: —</span>
+          <span class="pill" id="shiftDatePill">—</span>
+        </div>
+        <button class="btn btn-outline btn-sm" id="changeShiftBtn">Cambiar turno</button>
+      </div>
+    </section>
+
+    <!-- VISTA CAJERA -->
+    <section id="cashierView">
+      <div class="card">
+        <h2 class="card-title">
+          Registrar Pago Móvil
+          <span class="pill green" id="passiveQueueBadge">Cola local activa</span>
+        </h2>
+
+        <div id="formAlert" class="alert"></div>
+
+        <form id="paymentForm" autocomplete="off">
+          <div class="field">
+            <label for="receiptInput">Comprobante (foto o captura obligatoria)</label>
+            <div class="upload-box" id="uploadBox">
+              <input type="file" id="receiptInput" accept="image/*" capture="environment" />
+              <div id="uploadText" style="font-size:13px;color:#475569;">
+                Toca para tomar foto o subir captura del pago móvil
+              </div>
+              <img id="receiptPreview" class="upload-preview" alt="Vista previa del comprobante" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="refInput">Referencia (últimos 6 dígitos)</label>
+              <input type="text" id="refInput" inputmode="numeric" maxlength="6" placeholder="Ej: 482910" required />
+            </div>
+            <div class="field">
+              <label for="amountInput">Monto</label>
+              <input type="number" id="amountInput" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required />
+              <div class="currency-toggle">
+                <button type="button" data-cur="Bs." class="active">Bs.</button>
+                <button type="button" data-cur="Ref.">Ref.</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="savePaymentBtn">Guardar cobro</button>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h2 class="card-title">
+          Registro del turno
+          <span class="pill" id="cashierCountPill">0 cobros</span>
+        </h2>
+        <div class="records-list" id="cashierRecordsList"></div>
+      </div>
+    </section>
+
+    <!-- VISTA ADMINISTRACIÓN -->
+    <section id="adminView" class="hidden">
+      <div class="card">
+        <h2 class="card-title">
+          Panel de Administración
+          <button class="btn btn-primary btn-sm" id="syncAllBtn">Sincronizar ahora</button>
+        </h2>
+
+        <div class="grid-3" id="adminStatsGrid">
+          <div class="stat-box">
+            <div class="stat-label">Registros</div>
+            <div class="stat-val" id="statCount">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Bs.</div>
+            <div class="stat-val" id="statBs">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Ref.</div>
+            <div class="stat-val" id="statRef">0.00</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="stat-label">Totales por cajera registrada</div>
+          <div class="cashier-chip-list" id="cashierTotalsList"></div>
+        </div>
+
+        <div class="grid-3" style="margin-top:14px;">
+          <div>
+            <label for="filterCashier">Cajera</label>
+            <select id="filterCashier">
+              <option value="ALL">Todas las cajeras</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterBox">Caja</label>
+            <select id="filterBox">
+              <option value="ALL">Todas las cajas</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterStatus">Estado</label>
+            <select id="filterStatus">
+              <option value="ALL">Todos</option>
+              <option value="Pendiente">Pendiente</option>
+              <option value="Sincronizado">Sincronizado</option>
+              <option value="Duplicado">Duplicado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;">
+          <button class="btn btn-dark btn-sm" id="exportCsvBtn">Exportar CSV</button>
+          <button class="btn btn-outline btn-sm" id="copySummaryBtn">Copiar resumen</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h2 class="card-title">
+          Todos los registros
+          <span class="pill" id="adminFilteredCount">0</span>
+        </h2>
+        <div class="records-list" id="adminRecordsList"></div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h2 class="card-title">Configuración y Marca del Local</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="logoUploadInput">Logo del negocio (opcional)</label>
+            <input type="file" id="logoUploadInput" accept="image/*" style="font-size:12px;" />
+          </div>
+          <div class="field">
+            <label for="newPinInput">Cambiar PIN de Administración</label>
+            <input type="password" id="newPinInput" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Nuevo PIN" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <button class="btn btn-dark btn-sm" id="savePinBtn">Guardar PIN</button>
+          <button class="btn btn-danger btn-sm" id="clearShiftBtn">Iniciar turno limpio</button>
+        </div>
+        <div id="adminNotice" class="alert" style="margin-top:10px;margin-bottom:0;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL SESIÓN DE TURNO -->
+  <div class="modal-backdrop" id="shiftModal">
+    <div class="modal">
+      <h3 style="margin:0 0 12px;">Sesión de turno</h3>
+      <form id="shiftForm" autocomplete="off">
+        <div class="field">
+          <label for="modalCashier">Nombre o alias de la cajera</label>
+          <input type="text" id="modalCashier" placeholder="Ej: Valeria" required />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="modalBox">Número de caja</label>
+            <input type="text" id="modalBox" placeholder="Ej: Caja 01" required />
+          </div>
+          <div class="field">
+            <label for="modalDate">Fecha</label>
+            <input type="date" id="modalDate" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Iniciar turno</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PIN ADMINISTRACIÓN (SIN PISTAS) -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal">
+      <h3 style="margin:0 0 8px;">Acceso de Administración</h3>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">Ingresa la clave numérica para continuar.</p>
+      <div id="pinAlert" class="alert error">PIN incorrecto.</div>
+      <form id="pinForm" autocomplete="off">
+        <div class="field">
+          <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="••••" required />
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn btn-outline" id="cancelPinBtn">Cancelar</button>
+          <button type="submit" class="btn btn-dark">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL VISTA PREVIA COMPROBANTE -->
+  <div class="modal-backdrop" id="previewModal">
+    <div class="modal">
+      <h3 style="margin:0 0 10px;">Comprobante</h3>
+      <img id="previewModalImg" class="full-img" alt="Comprobante de pago móvil" />
+      <div id="previewModalDetails" style="font-size:13px;color:#334155;margin-bottom:12px;"></div>
+      <button type="button" class="btn btn-dark" id="closePreviewBtn">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR REGISTRO (SOLO ADMIN) -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <h3 style="margin:0 0 12px;">Editar registro</h3>
+      <form id="editForm" autocomplete="off">
+        <input type="hidden" id="editId" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="editRef">Referencia (6 dígitos)</label>
+            <input type="text" id="editRef" inputmode="numeric" maxlength="6" required />
+          </div>
+          <div class="field">
+            <label for="editAmount">Monto</label>
+            <input type="number" id="editAmount" inputmode="decimal" step="0.01" required />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="editCurrency">Moneda</label>
+            <select id="editCurrency">
+              <option value="Bs.">Bs.</option>
+              <option value="Ref.">Ref.</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editStatus">Estado</label>
+            <select id="editStatus">
+              <option value="Pendiente">Pendiente</option>
+              <option value="Sincronizado">Sincronizado</option>
+              <option value="Duplicado">Duplicado</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn btn-outline" id="cancelEditBtn">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const KEYS = {
+      RECORDS: "fastpm_records_v2",
+      SHIFT: "fastpm_shift_v2",
+      PIN: "fastpm_pin_v2",
+      LOGO: "fastpm_logo_v2"
+    };
+
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+
+    let state = {
+      mode: "cashier",
+      currency: "Bs.",
+      compressedImage: "",
+      shift: JSON.parse(localStorage.getItem(KEYS.SHIFT) || "null"),
+      records: JSON.parse(localStorage.getItem(KEYS.RECORDS) || "[]"),
+      pin: localStorage.getItem(KEYS.PIN) || "1234",
+      logo: localStorage.getItem(KEYS.LOGO) || ""
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(KEYS.RECORDS, JSON.stringify(state.records));
+        return true;
+      } catch (e) {
+        showAlert($("formAlert"), "Almacenamiento lleno en el navegador. Pide a Administración exportar y limpiar el turno.", "error");
+        return false;
+      }
+    }
+
+    function showAlert(el, msg, type = "warn") {
+      el.className = `alert show ${type}`;
+      el.textContent = msg;
+      setTimeout(() => el.classList.remove("show"), 4500);
+    }
+
+    function compressImage(file, maxWidth = 900, quality = 0.68) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderLogo() {
+      const slot = $("headerLogoSlot");
+      if (state.logo) {
+        slot.innerHTML = `<img src="${state.logo}" alt="Logo del comercio" />`;
+      }
+    }
+
+    function renderShift() {
+      if (!state.shift) {
+        $("shiftModal").classList.add("open");
+        $("modalDate").value = todayISO();
+        return;
+      }
+      $("shiftCashierPill").textContent = `Cajera: ${state.shift.cashier}`;
+      $("shiftBoxPill").textContent = `Caja: ${state.shift.box}`;
+      $("shiftDatePill").textContent = state.shift.date;
+    }
+
+    function statusPill(status) {
+      if (status === "Sincronizado") return `<span class="pill green">Sincronizado</span>`;
+      if (status === "Duplicado") return `<span class="pill red">Duplicado</span>`;
+      return `<span class="pill warn">En cola local</span>`;
+    }
+
+    function openPreview(rec) {
+      $("previewModalImg").src = rec.image;
+      $("previewModalDetails").innerHTML =
+        `<strong>Ref:</strong> ${rec.ref} &nbsp;|&nbsp; <strong>Monto:</strong> ${rec.currency} ${Number(rec.amount).toFixed(2)}<br>` +
+        `<strong>Cajera:</strong> ${rec.cashier} &nbsp;|&nbsp; <strong>Caja:</strong> ${rec.box}<br>` +
+        `<strong>Fecha:</strong> ${rec.date} ${rec.time} &nbsp;|&nbsp; <strong>Estado:</strong> ${rec.status}`;
+      $("previewModal").classList.add("open");
+    }
+
+    function renderCashierView() {
+      const list = $("cashierRecordsList");
+      const current = state.shift
+        ? state.records.filter(r => r.date === state.shift.date && r.cashier.toLowerCase() === state.shift.cashier.toLowerCase())
+        : [];
+      $("cashierCountPill").textContent = `${current.length} cobro${current.length === 1 ? "" : "s"}`;
+      if (!current.length) {
+        list.innerHTML = `<div class="empty">Aún no hay pagos registrados en este turno.</div>`;
+        return;
+      }
+      list.innerHTML = current.slice().reverse().map(r => `
+        <div class="record-item">
+          <img class="thumb" src="${r.image}" alt="Comprobante ${r.ref}" data-preview="${r.id}" />
+          <div class="record-meta">
+            <div class="record-top">
+              <span class="record-amount">${r.currency} ${Number(r.amount).toFixed(2)}</span>
+              ${statusPill(r.status)}
+            </div>
+            <div class="record-ref">Ref: ${r.ref}</div>
+            <div class="record-sub">${r.box} · ${r.time}</div>
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll("[data-preview]").forEach(el => {
+        el.onclick = () => {
+          const rec = state.records.find(x => x.id === el.dataset.preview);
+          if (rec) openPreview(rec);
+        };
+      });
+    }
+
+    function populateAdminFilters() {
+      const cashierSel = $("filterCashier");
+      const boxSel = $("filterBox");
+      const prevCashier = cashierSel.value;
+      const prevBox = boxSel.value;
+
+      const cashiers = [...new Set(state.records.map(r => r.cashier).filter(Boolean))].sort();
+      const boxes = [...new Set(state.records.map(r => r.box).filter(Boolean))].sort();
+
+      cashierSel.innerHTML = `<option value="ALL">Todas las cajeras (${cashiers.length})</option>` +
+        cashiers.map(c => `<option value="${c}">${c}</option>`).join("");
+      boxSel.innerHTML = `<option value="ALL">Todas las cajas (${boxes.length})</option>` +
+        boxes.map(b => `<option value="${b}">${b}</option>`).join("");
+
+      if (cashiers.includes(prevCashier)) cashierSel.value = prevCashier;
+      if (boxes.includes(prevBox)) boxSel.value = prevBox;
+
+      const totalsEl = $("cashierTotalsList");
+      if (!cashiers.length) {
+        totalsEl.innerHTML = `<span style="font-size:12px;color:var(--muted);">Sin cajeras registradas aún.</span>`;
+      } else {
+        totalsEl.innerHTML = cashiers.map(c => {
+          const rows = state.records.filter(r => r.cashier === c);
+          const bs = rows.filter(r => r.currency === "Bs.").reduce((a, b) => a + Number(b.amount), 0);
+          const ref = rows.filter(r => r.currency === "Ref.").reduce((a, b) => a + Number(b.amount), 0);
+          return `<span class="pill">${c}: ${rows.length} reg. (Bs. ${bs.toFixed(2)} | Ref. ${ref.toFixed(2)})</span>`;
+        }).join("");
+      }
+    }
+
+    function getFilteredAdminRecords() {
+      const fc = $("filterCashier").value;
+      const fb = $("filterBox").value;
+      const fs = $("filterStatus").value;
+      return state.records.filter(r => {
+        if (fc !== "ALL" && r.cashier !== fc) return false;
+        if (fb !== "ALL" && r.box !== fb) return false;
+        if (fs !== "ALL" && r.status !== fs) return false;
+        return true;
+      });
+    }
+
+    function renderAdminView() {
+      populateAdminFilters();
+      const rows = getFilteredAdminRecords();
+      const bs = rows.filter(r => r.currency === "Bs.").reduce((a, b) => a + Number(b.amount), 0);
+      const ref = rows.filter(r => r.currency === "Ref.").reduce((a, b) => a + Number(b.amount), 0);
+
+      $("statCount").textContent = rows.length;
+      $("statBs").textContent = bs.toFixed(2);
+      $("statRef").textContent = ref.toFixed(2);
+      $("adminFilteredCount").textContent = rows.length;
+
+      const list = $("adminRecordsList");
+      if (!rows.length) {
+        list.innerHTML = `<div class="empty">No hay registros para el filtro actual.</div>`;
+        return;
+      }
+
+      list.innerHTML = rows.slice().reverse().map(r => `
+        <div class="record-item">
+          <img class="thumb" src="${r.image}" alt="Comprobante ${r.ref}" data-preview="${r.id}" />
+          <div class="record-meta">
+            <div class="record-top">
+              <span class="record-amount">${r.currency} ${Number(r.amount).toFixed(2)}</span>
+              ${statusPill(r.status)}
+            </div>
+            <div class="record-ref">Ref: ${r.ref} · ${r.cashier}</div>
+            <div class="record-sub">${r.box} · ${r.date} ${r.time}</div>
+            <div class="record-actions">
+              <button class="btn btn-outline btn-sm" data-edit="${r.id}">Editar</button>
+              <button class="btn btn-danger btn-sm" data-del="${r.id}">Eliminar</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll("[data-preview]").forEach(el => {
+        el.onclick = () => {
+          const rec = state.records.find(x => x.id === el.dataset.preview);
+          if (rec) openPreview(rec);
+        };
+      });
+      list.querySelectorAll("[data-edit]").forEach(el => {
+        el.onclick = () => {
+          const rec = state.records.find(x => x.id === el.dataset.edit);
+          if (!rec) return;
+          $("editId").value = rec.id;
+          $("editRef").value = rec.ref;
+          $("editAmount").value = rec.amount;
+          $("editCurrency").value = rec.currency;
+          $("editStatus").value = rec.status;
+          $("editModal").classList.add("open");
+        };
+      });
+      list.querySelectorAll("[data-del]").forEach(el => {
+        el.onclick = () => {
+          if (!confirm("¿Eliminar este registro permanentemente?")) return;
+          state.records = state.records.filter(x => x.id !== el.dataset.del);
+          saveRecords();
+          renderAll();
+        };
+      });
+    }
+
+    function renderAll() {
+      renderLogo();
+      renderShift();
+      const isAdmin = state.mode === "admin";
+      $("cashierView").classList.toggle("hidden", isAdmin);
+      $("shiftBarCard").classList.toggle("hidden", isAdmin);
+      $("adminView").classList.toggle("hidden", !isAdmin);
+      $("headerModeLabel").textContent = isAdmin ? "Modo Administración" : "Modo Cajera";
+      $("toggleModeBtn").textContent = isAdmin ? "Volver a Cajera" : "Administración";
+      $("toggleModeBtn").classList.toggle("admin-active", isAdmin);
+
+      if (isAdmin) renderAdminView();
+      else renderCashierView();
+    }
+
+    // EVENTOS
+    $("changeShiftBtn").onclick = () => {
+      if (state.shift) {
+        $("modalCashier").value = state.shift.cashier;
+        $("modalBox").value = state.shift.box;
+        $("modalDate").value = state.shift.date;
+      } else {
+        $("modalDate").value = todayISO();
+      }
+      $("shiftModal").classList.add("open");
+    };
+
+    $("shiftForm").onsubmit = (e) => {
+      e.preventDefault();
+      state.shift = {
+        cashier: $("modalCashier").value.trim(),
+        box: $("modalBox").value.trim(),
+        date: $("modalDate").value
+      };
+      localStorage.setItem(KEYS.SHIFT, JSON.stringify(state.shift));
+      $("shiftModal").classList.remove("open");
+      renderAll();
+    };
+
+    $("toggleModeBtn").onclick = () => {
+      if (state.mode === "admin") {
+        state.mode = "cashier";
+        renderAll();
+      } else {
+        $("pinInput").value = "";
+        $("pinAlert").classList.remove("show");
+        $("pinModal").classList.add("open");
+        setTimeout(() => $("pinInput").focus(), 100);
+      }
+    };
+
+    $("cancelPinBtn").onclick = () => $("pinModal").classList.remove("open");
+
+    $("pinForm").onsubmit = (e) => {
+      e.preventDefault();
+      if ($("pinInput").value.trim() === state.pin) {
+        $("pinModal").classList.remove("open");
+        state.mode = "admin";
+        renderAll();
+      } else {
+        $("pinAlert").classList.add("show");
+        $("pinInput").value = "";
+      }
+    };
+
+    document.querySelectorAll(".currency-toggle button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".currency-toggle button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.currency = btn.dataset.cur;
+      };
+    });
+
+    $("receiptInput").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        state.compressedImage = await compressImage(file);
+        $("receiptPreview").src = state.compressedImage;
+        $("receiptPreview").style.display = "block";
+        $("uploadText").textContent = "Comprobante cargado y comprimido";
+      } catch {
+        showAlert($("formAlert"), "No se pudo procesar la imagen.", "error");
+      }
+    };
+
+    $("paymentForm").onsubmit = (e) => {
+      e.preventDefault();
+      if (!state.shift) {
+        $("shiftModal").classList.add("open");
+        return;
+      }
+      if (!state.compressedImage) {
+        showAlert($("formAlert"), "Debes subir la foto o captura del pago móvil.", "error");
+        return;
+      }
+      const ref = $("refInput").value.replace(/\D/g, "").slice(-6);
+      if (ref.length !== 6) {
+        showAlert($("formAlert"), "Ingresa exactamente los últimos 6 dígitos de referencia.", "error");
+        return;
+      }
+      const amount = parseFloat($("amountInput").value);
+      if (!amount || amount <= 0) {
+        showAlert($("formAlert"), "Ingresa un monto válido.", "error");
+        return;
+      }
+
+      const duplicate = state.records.some(r => r.date === state.shift.date && r.ref === ref);
+      const now = new Date();
+      const rec = {
+        id: "pm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date: state.shift.date,
+        time: now.toTimeString().slice(0, 5),
+        cashier: state.shift.cashier,
+        box: state.shift.box,
+        ref,
+        amount,
+        currency: state.currency,
+        status: duplicate ? "Duplicado" : "Pendiente",
+        image: state.compressedImage
+      };
+
+      state.records.push(rec);
+      if (!saveRecords()) {
+        state.records.pop();
+        return;
+      }
+
+      showAlert(
+        $("formAlert"),
+        duplicate ? `Atención: la referencia ${ref} ya existe hoy. Guardada como Duplicado.` : `Cobro registrado (Ref: ${ref}).`,
+        duplicate ? "warn" : "success"
+      );
+
+      $("paymentForm").reset();
+      state.compressedImage = "";
+      $("receiptPreview").style.display = "none";
+      $("uploadText").textContent = "Toca para tomar foto o subir captura del pago móvil";
+      renderAll();
+    };
+
+    $("closePreviewBtn").onclick = () => $("previewModal").classList.remove("open");
+    $("cancelEditBtn").onclick = () => $("editModal").classList.remove("open");
+
+    $("editForm").onsubmit = (e) => {
+      e.preventDefault();
+      const id = $("editId").value;
+      const rec = state.records.find(x => x.id === id);
+      if (!rec) return;
+      rec.ref = $("editRef").value.replace(/\D/g, "").slice(-6);
+      rec.amount = parseFloat($("editAmount").value);
+      rec.currency = $("editCurrency").value;
+      rec.status = $("editStatus").value;
+      saveRecords();
+      $("editModal").classList.remove("open");
+      renderAll();
+    };
+
+    ["filterCashier", "filterBox", "filterStatus"].forEach(id => {
+      $(id).onchange = renderAdminView;
+    });
+
+    $("syncAllBtn").onclick = () => {
+      let changed = 0;
+      state.records.forEach(r => {
+        if (r.status === "Pendiente") { r.status = "Sincronizado"; changed++; }
+      });
+      saveRecords();
+      renderAdminView();
+      showAlert($("adminNotice"), changed ? `${changed} registro(s) marcados como Sincronizado.` : "No había registros pendientes.", "success");
+    };
+
+    $("exportCsvBtn").onclick = () => {
+      const rows = getFilteredAdminRecords();
+      if (!rows.length) {
+        showAlert($("adminNotice"), "No hay registros para exportar.", "warn");
+        return;
+      }
+      const header = ["fecha", "hora", "caja", "cajera", "referencia_6", "monto", "moneda", "estado"];
+      const csvLines = [header.join(",")].concat(
+        rows.map(r => [r.date, r.time, `"${r.box}"`, `"${r.cashier}"`, `="${r.ref}"`, Number(r.amount).toFixed(2), r.currency, r.status].join(","))
+      );
+      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `fast-pm-${todayISO()}.csv`;
+      a.click();
+    };
+
+    $("copySummaryBtn").onclick = async () => {
+      const rows = getFilteredAdminRecords();
+      const bs = rows.filter(r => r.currency === "Bs.").reduce((a, b) => a + Number(b.amount), 0);
+      const ref = rows.filter(r => r.currency === "Ref.").reduce((a, b) => a + Number(b.amount), 0);
+      const text = `Resumen Fast PM (${todayISO()})\nRegistros: ${rows.length}\nTotal Bs.: ${bs.toFixed(2)}\nTotal Ref.: ${ref.toFixed(2)}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showAlert($("adminNotice"), "Resumen copiado al portapapeles.", "success");
+      } catch {
+        prompt("Copia este resumen:", text);
+      }
+    };
+
+    $("logoUploadInput").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      state.logo = await compressImage(file, 200, 0.85);
+      localStorage.setItem(KEYS.LOGO, state.logo);
+      renderLogo();
+      showAlert($("adminNotice"), "Logo actualizado.", "success");
+    };
+
+    $("savePinBtn").onclick = () => {
+      const val = $("newPinInput").value.trim();
+      if (val.length < 4) {
+        showAlert($("adminNotice"), "Usa al menos 4 dígitos para el PIN.", "warn");
+        return;
+      }
+      state.pin = val;
+      localStorage.setItem(KEYS.PIN, val);
+      $("newPinInput").value = "";
+      showAlert($("adminNotice"), "PIN de Administración actualizado.", "success");
+    };
+
+    $("clearShiftBtn").onclick = () => {
+      if (!confirm("¿Borrar todos los registros guardados en este dispositivo?")) return;
+      state.records = [];
+      saveRecords();
+      renderAll();
+      showAlert($("adminNotice"), "Turno limpio iniciado.", "success");
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
